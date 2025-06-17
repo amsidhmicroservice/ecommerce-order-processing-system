@@ -41,10 +41,11 @@ public class OrderLambda implements RequestHandler<APIGatewayProxyRequestEvent, 
         );
     }
 
-    @Logging(logEvent = true)
+    @Logging(logEvent = true, samplingRate = 0.0, clearState = false)
     @Tracing
     @Override
     public APIGatewayProxyResponseEvent handleRequest(APIGatewayProxyRequestEvent request, Context lambdaContext) {
+        ThreadContext.put("AWSRequestId", lambdaContext.getAwsRequestId()); // <-- manually set
         try {
             OrderRequestDTO orderRequest = extractAndLogOrder(request);
             OrderResponseDTO response = processOrder(orderRequest);

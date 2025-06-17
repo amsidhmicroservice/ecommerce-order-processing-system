@@ -1,17 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Configuration status="WARN" packages="org.apache.logging.log4j.core">
+<Configuration status="WARN">
     <Appenders>
-        <Lambda name="Lambda">
+        <Console name="Console" target="SYSTEM_OUT">
             <JsonTemplateLayout>
-                <EventTemplateRootObject>
-                </EventTemplateRootObject>
+                <!-- Timestamp with fixed pattern -->
+                <EventTemplateAdditionalField name="timestamp" value='{"$resolver":"timestamp","pattern":"yyyy-MM-dd\"T\"HH:mm:ss.SSSX"}'/>
+
+                <!-- Other fields -->
+                <EventTemplateAdditionalField name="level" value='{"$resolver":"level","field":"name"}'/>
+                <EventTemplateAdditionalField name="logger" value='{"$resolver":"logger","field":"name"}'/>
+                <EventTemplateAdditionalField name="thread" value='{"$resolver":"thread","field":"name"}'/>
+                <EventTemplateAdditionalField name="message" value='{"$resolver":"message","stringified":true}'/>
+                <EventTemplateAdditionalField name="exception" value='{"$resolver":"exception","field":"stackTrace"}'/>
+                <EventTemplateAdditionalField name="awsRequestId" value='{"$resolver":"mdc","key":"AWSRequestId"}'/>
+
+
             </JsonTemplateLayout>
-        </Lambda>
+        </Console>
     </Appenders>
 
     <Loggers>
-        <Root level="INFO">
-            <AppenderRef ref="Lambda" />
+        <Root level="info">
+            <AppenderRef ref="Console"/>
         </Root>
     </Loggers>
 </Configuration>
