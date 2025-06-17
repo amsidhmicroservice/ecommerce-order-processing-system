@@ -1,0 +1,7 @@
+package com.amsidh.mvc.orderservice.exception;
+
+public class PaymentPublishException extends RuntimeException {
+    public PaymentPublishException(String failedToPublishPaymentRequest, Exception e) {
+        super(failedToPublishPaymentRequest, e);
+    }
+}

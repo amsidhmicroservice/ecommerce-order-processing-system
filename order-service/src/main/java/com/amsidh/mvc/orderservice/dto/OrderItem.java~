@@ -1,0 +1,110 @@
+package com.amsidh.mvc.orderservice.dto;
+
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbAttribute;
+import software.amazon.awssdk.enhanced.dynamodb.mapper.annotations.DynamoDbBean;
+
+import java.io.Serializable;
+import java.util.Objects;
+
+/**
+ * Represents an item in an order with quantity and price details
+ */
+@DynamoDbBean
+public final class OrderItem implements Serializable {
+    private final String productId;
+    private final String name;
+    private final int quantity;
+    private final double unitPrice;
+    private final double taxRate;
+
+    // Required by DynamoDB Enhanced Client
+    public OrderItem() {
+    }
+
+    @JsonCreator
+    public OrderItem(
+            @JsonProperty("productId") String productId,
+            @JsonProperty("name") String name,
+            @JsonProperty("quantity") int quantity,
+            @JsonProperty("unitPrice") double unitPrice,
+            @JsonProperty("taxRate") double taxRate) {
+
+        if (productId == null || productId.isBlank()) {
+            throw new IllegalArgumentException("Product ID cannot be empty");
+        }
+        if (quantity <= 0) {
+            throw new IllegalArgumentException("Quantity must be positive");
+        }
+        if (unitPrice <= 0) {
+            throw new IllegalArgumentException("Unit price must be positive");
+        }
+        if (taxRate < 0 || taxRate > 1) {
+            throw new IllegalArgumentException("Tax rate must be between 0 and 1");
+        }
+
+        this.productId = productId;
+        this.name = name;
+        this.quantity = quantity;
+        this.unitPrice = unitPrice;
+        this.taxRate = taxRate;
+    }
+
+    @DynamoDbAttribute("productId")
+    public String getProductId() {
+        return productId;
+    }
+
+    @DynamoDbAttribute("name")
+    public String getName() {
+        return name;
+    }
+
+    @DynamoDbAttribute("quantity")
+    public int getQuantity() {
+        return quantity;
+    }
+
+    @DynamoDbAttribute("unitPrice")
+    public double getUnitPrice() {
+        return unitPrice;
+    }
+
+    @DynamoDbAttribute("taxRate")
+    public double getTaxRate() {
+        return taxRate;
+    }
+
+    public double getTotalPrice() {
+        return quantity * unitPrice * (1 + taxRate);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        OrderItem orderItem = (OrderItem) o;
+        return quantity == orderItem.quantity &&
+                Double.compare(orderItem.unitPrice, unitPrice) == 0 &&
+                Double.compare(orderItem.taxRate, taxRate) == 0 &&
+                productId.equals(orderItem.productId) &&
+                Objects.equals(name, orderItem.name);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(productId, name, quantity, unitPrice, taxRate);
+    }
+
+    @Override
+    public String toString() {
+        return "OrderItem{" +
+                "productId='" + productId + '\'' +
+                ", name='" + name + '\'' +
+                ", quantity=" + quantity +
+                ", unitPrice=" + unitPrice +
+                ", taxRate=" + taxRate +
+                '}';
+    }
+}

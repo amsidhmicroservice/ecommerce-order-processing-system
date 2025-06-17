@@ -1,0 +1,2 @@
+package com.amsidh.mvc.orderservice.dto;public class BankTransferPayment {
+}

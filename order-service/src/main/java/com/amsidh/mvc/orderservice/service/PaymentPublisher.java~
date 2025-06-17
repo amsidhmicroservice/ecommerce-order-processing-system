@@ -1,0 +1,35 @@
+package com.amsidh.mvc.orderservice.service;
+
+import software.amazon.awssdk.services.sqs.SqsClient;
+import software.amazon.awssdk.services.sqs.model.SendMessageRequest;
+import software.amazon.awssdk.services.sqs.model.SendMessageResponse;
+
+import java.util.List;
+
+public class PaymentPublisher {
+    private final SqsClient sqsClient;
+    private final String paymentQueueUrl;
+
+    public PaymentPublisher(SqsClient sqsClient, String paymentQueueUrl) {
+        this.sqsClient = sqsClient;
+        this.paymentQueueUrl = paymentQueueUrl;
+    }
+
+    public String publishPaymentRequest(String orderId) {
+        SendMessageRequest request = SendMessageRequest.builder()
+                .queueUrl(paymentQueueUrl)
+                .messageBody(orderId)
+                .build();
+        try {
+            SendMessageResponse response = sqsClient.sendMessage(request);
+            return response.messageId();
+        } catch (Exception e) {
+            throw new PaymentPublishException("Failed to publish payment request", e);
+        }
+    }
+
+    // Optional: Batch publishing for multiple orders
+    public void publishPaymentRequests(List<String> orderIds) {
+        orderIds.forEach(this::publishPaymentRequest);
+    }
+}

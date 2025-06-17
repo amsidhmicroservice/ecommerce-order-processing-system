@@ -1,0 +1,160 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: SAM Template for E-Commerce Order Processing System
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 1024
+    Runtime: java17
+    Environment:
+      Variables:
+        AWS_NODEJS_CONNECTION_REUSE_ENABLED: 1
+    Tracing: Active
+
+Resources:
+  OrdersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Orders
+      AttributeDefinitions:
+        - AttributeName: orderId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: orderId
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+  InventoryTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Inventory
+      AttributeDefinitions:
+        - AttributeName: productId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: productId
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+  PaymentQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: PaymentQueue
+      VisibilityTimeout: 300
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt PaymentDLQ.Arn
+        maxReceiveCount: 3
+  PaymentDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: PaymentDLQ
+  PaymentEventBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: PaymentEventBus
+  RefundQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: RefundQueue
+      VisibilityTimeout: 300
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt RefundDLQ.Arn
+        maxReceiveCount: 3
+  RefundDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: RefundDLQ
+
+#====================================================
+  OrderFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: OrderProcessor
+      Handler: com.amsidh.mvc.orderservice.controller.OrderLambda::handleRequest
+      CodeUri: order-service
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            Path: /orders
+            Method: POST
+            RestApiId: !Ref OrdersApi
+      Environment:
+        Variables:
+          ORDERS_TABLE: !Ref OrdersTable
+          PAYMENT_QUEUE_URL: !Ref PaymentQueue
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref OrdersTable
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt PaymentQueue.QueueName
+  OrdersApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: Prod
+      TracingEnabled: true
+      Auth:
+        DefaultAuthorizer: AWS_IAM
+      Cors:
+        AllowMethods: "'POST,OPTIONS'"
+        AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key'"
+        AllowOrigin: "'*'"
+#====================================================
+  PaymentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: PaymentProcessor
+      Handler: com.amsidh.mvc.paymentservice.controller.PaymentLambda::handleRequest
+      CodeUri: payment-service
+      Environment:
+        Variables:
+          REFUND_QUEUE_URL: !Ref RefundQueue # New
+      Events:
+        SQSEvent:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt PaymentQueue.Arn
+      Policies:
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt PaymentQueue.QueueName
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt PaymentDLQ.QueueName
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt RefundQueue.QueueName
+#====================================================
+
+## === Inventory Function ===
+  InventoryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: InventoryProcessor
+      Handler: com.amsidh.mvc.inventoryservice.controller.InventoryLambda::handleRequest
+      CodeUri: inventory-service
+      Events:
+        InventoryEvent:
+          Type: EventBridgeRule
+          Properties:
+            EventBusName: !Ref PaymentEventBus
+            Pattern:
+              source:
+                - "ecommerce.payment"
+              detail-type:
+                - "OrderConfirmed"
+      Environment:
+        Variables:
+          INVENTORY_TABLE: !Ref InventoryTable
+          ORDERS_TABLE: !Ref OrdersTable
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref InventoryTable
+        - DynamoDBReadPolicy:
+            TableName: !Ref OrdersTable
+
+
+Outputs:
+  OrderApiUrl:
+    Description: URL of the Order API
+    Value: !Sub "https://${OrdersApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/orders"

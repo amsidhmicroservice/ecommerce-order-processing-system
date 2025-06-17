@@ -1,0 +1,4 @@
+package com.amsidh.mvc.orderservice.mapper;
+
+public class OrderMapper {
+}

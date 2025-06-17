@@ -1,0 +1,26 @@
+{
+  "time": "${date:yyyy-MM-dd'T'HH:mm:ss.SSSZ}",
+  "level": "${level}",
+  "message": "${message:json}",
+  "requestId": "${ctx:AWSRequestId}",
+  "context": {
+    "aws": {
+      "requestId": "${ctx:AWSRequestId}",
+    },
+    "function": {
+      "name": "${functionName}",
+      "version": "${functionVersion}"
+    },
+    "serviceName": "${sys:POWERTOOLS_SERVICE_NAME}",
+    "environment": "${sys:ENVIRONMENT:-dev}"
+  },
+  "error": {
+    "exception": "${exception:className}",
+    "message": "${exception:message}",
+    "stack": "${exception:stackTrace:text}"
+  },
+  "custom": {
+    "orderId": "${ctx:orderId:-null}",
+    "customerId": "${ctx:customerId:-null}"
+  }
+}
