@@ -4,20 +4,6 @@
         <Lambda name="Lambda">
             <JsonTemplateLayout>
                 <EventTemplateRootObject>
-                    <EventTemplateElement key="time" value="${json:timestamp}" />
-                    <EventTemplateElement key="level" value="${json:level}" />
-                    <EventTemplateElement key="logger" value="${json:loggerName}" />
-                    <EventTemplateElement key="message" value="${json:message}" />
-                    <EventTemplateElement key="requestId" value="${ctx:AWSRequestId:-null}" />
-                    <EventTemplateElement key="functionName" value="${env:AWS_LAMBDA_FUNCTION_NAME:-null}" />
-                    <EventTemplateElement key="functionVersion" value="${env:AWS_LAMBDA_FUNCTION_VERSION:-null}" />
-                    <EventTemplateElement key="serviceName" value="${sys:POWERTOOLS_SERVICE_NAME:-unknown}" />
-                    <EventTemplateElement key="environment" value="${sys:ENVIRONMENT:-dev}" />
-                    <EventTemplateElement key="exceptionClass" value="${exception:className:-}" />
-                    <EventTemplateElement key="exceptionMessage" value="${exception:message:-}" />
-                    <EventTemplateElement key="stackTrace" value="${exception:stackTrace:text:-}" />
-                    <EventTemplateElement key="orderId" value="${ctx:orderId:-null}" />
-                    <EventTemplateElement key="customerId" value="${ctx:customerId:-null}" />
                 </EventTemplateRootObject>
             </JsonTemplateLayout>
         </Lambda>
